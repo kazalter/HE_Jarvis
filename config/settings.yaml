@@ -48,7 +48,7 @@ llm:
 speech:
   enabled: false
   whisper_model: small
-  device: auto
+  device: cpu
   compute_type: int8
   language: zh
   sample_rate: 16000

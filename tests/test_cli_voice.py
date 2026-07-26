@@ -16,10 +16,14 @@ class FakeVoiceInput:
         self.calls = 0
 
     def capture_once(
-        self, wait_for_stop: Callable[[], None]
+        self,
+        wait_for_stop: Callable[[], None],
+        on_transcribing: Callable[[], None] | None = None,
     ) -> SpeechTranscription:
         self.calls += 1
         wait_for_stop()
+        if on_transcribing is not None:
+            on_transcribing()
         if self.fail:
             raise AudioCaptureError("麦克风不可用。")
         return SpeechTranscription(
@@ -69,6 +73,7 @@ def test_cli_voice_command_transcribes_and_routes_locally() -> None:
     cli.run()
 
     assert voice.calls == 1
+    assert "Jarvis：录音已结束，正在转写，请稍候……" in outputs
     assert "Jarvis 识别：现在几点" in outputs
     assert "Jarvis：现在是 10:11:12。" in outputs
 

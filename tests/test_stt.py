@@ -84,6 +84,7 @@ def test_stt_reuses_loaded_model(tmp_path: Path) -> None:
     factory_calls: list[dict[str, Any]] = []
     stt = make_stt(tmp_path, model, factory_calls)
 
+    stt.prepare()
     stt.transcribe(np.ones(1000, dtype=np.float32))
     stt.transcribe(np.ones(1000, dtype=np.float32))
 

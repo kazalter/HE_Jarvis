@@ -95,6 +95,7 @@ Copy-Item .env.example .env
 ```dotenv
 JARVIS_SPEECH_ENABLED=true
 JARVIS_WHISPER_MODEL=small
+JARVIS_WHISPER_DEVICE=cpu
 JARVIS_TTS_ENABLED=false
 ```
 

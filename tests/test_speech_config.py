@@ -9,6 +9,7 @@ def test_speech_defaults_are_disabled_and_bounded() -> None:
 
     assert settings.enabled is False
     assert settings.whisper_model == "small"
+    assert settings.device == "cpu"
     assert settings.max_recording_seconds == 60.0
 
 

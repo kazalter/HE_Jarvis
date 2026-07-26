@@ -24,7 +24,11 @@ class RouterLike(Protocol):
 
 
 class VoiceInputLike(Protocol):
-    def capture_once(self, wait_for_stop: Callable[[], None]) -> SpeechTranscription: ...
+    def capture_once(
+        self,
+        wait_for_stop: Callable[[], None],
+        on_transcribing: Callable[[], None] | None = None,
+    ) -> SpeechTranscription: ...
 
 
 class TextToSpeechLike(Protocol):
@@ -79,7 +83,12 @@ class JarvisCLI:
             self._input("按 Enter 停止录音 > ")
 
         try:
-            transcription = self._voice_input.capture_once(wait_for_stop)
+            transcription = self._voice_input.capture_once(
+                wait_for_stop,
+                on_transcribing=lambda: self._output(
+                    "Jarvis：录音已结束，正在转写，请稍候……"
+                ),
+            )
         except SpeechError as exc:
             logger.warning("voice input status=failed error_type={}", type(exc).__name__)
             self._reply(f"{exc} 已回退到文字模式。")

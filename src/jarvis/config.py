@@ -107,7 +107,7 @@ class SpeechSettings(BaseModel):
 
     enabled: bool = False
     whisper_model: str = Field(default="small", min_length=1)
-    device: Literal["auto", "cpu", "cuda"] = "auto"
+    device: Literal["auto", "cpu", "cuda"] = "cpu"
     compute_type: str = "int8"
     language: str = "zh"
     sample_rate: int = Field(default=16_000, ge=8_000, le=48_000)
@@ -184,6 +184,7 @@ def _apply_environment_overrides(data: dict[str, Any]) -> dict[str, Any]:
         ("JARVIS_LLM_BASE_URL", llm, "base_url"),
         ("JARVIS_SPEECH_ENABLED", speech, "enabled"),
         ("JARVIS_WHISPER_MODEL", speech, "whisper_model"),
+        ("JARVIS_WHISPER_DEVICE", speech, "device"),
         ("JARVIS_TTS_ENABLED", tts, "enabled"),
     )
     for environment_name, section, key in overrides:

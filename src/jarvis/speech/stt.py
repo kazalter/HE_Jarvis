@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from pathlib import Path
+from time import perf_counter
 from typing import Any
 
 import numpy as np
+from loguru import logger
 from pydantic import ValidationError
 
 from jarvis.models import SpeechTranscription
@@ -43,30 +46,49 @@ class FasterWhisperSTT:
         self._model_factory = model_factory
         self._text_normalizer = text_normalizer
         self._model: Any | None = None
+        self._model_lock = threading.Lock()
 
     def _load_model(self) -> Any:
         if self._model is not None:
             return self._model
-        factory = self._model_factory
-        if factory is None:
+        with self._model_lock:
+            if self._model is not None:
+                return self._model
+            factory = self._model_factory
+            if factory is None:
+                try:
+                    from faster_whisper import WhisperModel
+                except (ImportError, OSError) as exc:
+                    raise TranscriptionError(
+                        "Faster Whisper 不可用，请重新运行 scripts\\setup.ps1。"
+                    ) from exc
+                factory = WhisperModel
+            self._model_directory.mkdir(parents=True, exist_ok=True)
+            started_at = perf_counter()
             try:
-                from faster_whisper import WhisperModel
-            except (ImportError, OSError) as exc:
+                model = factory(
+                    self._model_name,
+                    device=self._device,
+                    compute_type=self._compute_type,
+                    download_root=str(self._model_directory),
+                )
+            except Exception as exc:
                 raise TranscriptionError(
-                    "Faster Whisper 不可用，请重新运行 scripts\\setup.ps1。"
+                    "Whisper 模型加载失败，请检查模型和设备配置。"
                 ) from exc
-            factory = WhisperModel
-        self._model_directory.mkdir(parents=True, exist_ok=True)
-        try:
-            self._model = factory(
+            self._model = model
+            logger.info(
+                "whisper model={} device={} load_seconds={:.2f}",
                 self._model_name,
-                device=self._device,
-                compute_type=self._compute_type,
-                download_root=str(self._model_directory),
+                self._device,
+                perf_counter() - started_at,
             )
-        except Exception as exc:
-            raise TranscriptionError("Whisper 模型加载失败，请检查模型和设备配置。") from exc
-        return self._model
+            return model
+
+    def prepare(self) -> None:
+        """Load the model so recording time can overlap cold-start latency."""
+
+        self._load_model()
 
     def _normalize_text(self, text: str, language: str) -> str:
         if not language.casefold().startswith("zh"):
@@ -87,6 +109,7 @@ class FasterWhisperSTT:
         if audio.ndim != 1 or audio.size == 0:
             raise TranscriptionError("录音数据为空或格式无效。")
         model = self._load_model()
+        started_at = perf_counter()
         try:
             segments_iterator, info = model.transcribe(
                 audio,
@@ -99,6 +122,11 @@ class FasterWhisperSTT:
         except Exception as exc:
             raise TranscriptionError("语音识别失败，未执行任何指令。") from exc
 
+        logger.info(
+            "whisper transcribe_seconds={:.2f} audio_seconds={:.2f}",
+            perf_counter() - started_at,
+            float(audio.size) / self._sample_rate,
+        )
         text = "".join(str(segment.text) for segment in segments).strip()
         if not text:
             raise TranscriptionError("没有识别到有效语音，未执行任何指令。")
