@@ -5,9 +5,9 @@ from jarvis.cli import JarvisCLI
 from jarvis.config import RouterSettings
 from jarvis.models import SpeechTranscription
 from jarvis.router.rule_router import RuleRouter
-from jarvis.speech.errors import AudioCaptureError, TextToSpeechError
 from jarvis.skills.registry import SkillRegistry
 from jarvis.skills.time_skill import TimeSkill
+from jarvis.speech.errors import AudioCaptureError, TextToSpeechError
 
 
 class FakeVoiceInput:

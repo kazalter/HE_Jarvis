@@ -11,7 +11,6 @@ from typing import Any
 from jarvis.models import SkillMatch, SkillResult
 from jarvis.skills.base import BaseSkill
 
-
 TimerScheduler = Callable[[float, Callable[[], None]], None]
 
 

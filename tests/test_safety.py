@@ -3,8 +3,8 @@ from typing import Any
 from jarvis.cli import JarvisCLI
 from jarvis.config import RouterSettings, SafetySettings
 from jarvis.models import SkillMatch, SkillResult
-from jarvis.safety.guard import SafetyGuard
 from jarvis.router.rule_router import RuleRouter
+from jarvis.safety.guard import SafetyGuard
 from jarvis.safety.permissions import RiskLevel
 from jarvis.skills.base import BaseSkill
 from jarvis.skills.registry import SkillRegistry

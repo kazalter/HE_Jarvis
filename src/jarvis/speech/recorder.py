@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import threading
+from contextlib import suppress
 from typing import Any
 
 import numpy as np
@@ -66,10 +67,8 @@ class AudioRecorder:
             stream.start()
         except Exception as exc:  # Backend exceptions differ across PortAudio versions.
             if stream is not None:
-                try:
+                with suppress(AttributeError, RuntimeError):
                     stream.close()
-                except (AttributeError, RuntimeError):
-                    pass
             raise AudioCaptureError(
                 "无法使用麦克风，请检查设备、权限和输入设备配置。"
             ) from exc

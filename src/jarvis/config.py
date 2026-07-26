@@ -13,7 +13,6 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from jarvis.models import AppCatalog
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "settings.yaml"
 
@@ -34,7 +33,7 @@ class RouterSettings(BaseModel):
     allow_llm_fallback: bool = False
 
     @model_validator(mode="after")
-    def validate_threshold_order(self) -> "RouterSettings":
+    def validate_threshold_order(self) -> RouterSettings:
         if self.confirmation_threshold > self.local_match_threshold:
             raise ValueError("confirmation_threshold 不能高于 local_match_threshold")
         return self
@@ -102,6 +101,15 @@ class LLMSettings(BaseModel):
         return value.rstrip("/")
 
 
+class DesktopSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    minimize_to_tray: bool = True
+    start_minimized: bool = False
+    global_hotkey_enabled: bool = True
+    global_hotkey: Literal["Ctrl+Alt+J"] = "Ctrl+Alt+J"
+
+
 class DataSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -147,7 +155,7 @@ class SpeechSettings(BaseModel):
     model_directory: Path = Path("data/models/whisper")
 
     @model_validator(mode="after")
-    def validate_recording_duration(self) -> "SpeechSettings":
+    def validate_recording_duration(self) -> SpeechSettings:
         if self.min_recording_seconds >= self.max_recording_seconds:
             raise ValueError("min_recording_seconds 必须小于 max_recording_seconds")
         return self
@@ -172,6 +180,7 @@ class Settings(BaseModel):
     paths: PathsSettings = Field(default_factory=PathsSettings)
     web: WebSettings = Field(default_factory=WebSettings)
     llm: LLMSettings = Field(default_factory=LLMSettings)
+    desktop: DesktopSettings = Field(default_factory=DesktopSettings)
     data: DataSettings = Field(default_factory=DataSettings)
     speech: SpeechSettings = Field(default_factory=SpeechSettings)
     tts: TTSSettings = Field(default_factory=TTSSettings)

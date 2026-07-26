@@ -1,5 +1,7 @@
 """Application composition root."""
 
+from dataclasses import dataclass
+
 from loguru import logger
 
 from jarvis.agent.context_manager import ContextManager
@@ -11,10 +13,6 @@ from jarvis.router.intent_router import IntentRouter
 from jarvis.router.llm_router import LLMRouter
 from jarvis.router.rule_router import RuleRouter
 from jarvis.safety.guard import SafetyGuard
-from jarvis.speech.recorder import AudioRecorder
-from jarvis.speech.service import VoiceInputService
-from jarvis.speech.stt import FasterWhisperSTT
-from jarvis.speech.tts import WindowsSapiTTS
 from jarvis.skills.app_skill import AppSkill
 from jarvis.skills.data_skill import DataSkill
 from jarvis.skills.file_skill import FileSkill
@@ -23,10 +21,25 @@ from jarvis.skills.system_skill import SystemSkill
 from jarvis.skills.time_skill import TimeSkill
 from jarvis.skills.todo_skill import TodoSkill
 from jarvis.skills.web_skill import WebSkill
+from jarvis.speech.recorder import AudioRecorder
+from jarvis.speech.service import VoiceInputService
+from jarvis.speech.stt import FasterWhisperSTT
+from jarvis.speech.tts import WindowsSapiTTS
 from jarvis.storage.database import Database
 from jarvis.storage.repositories import ConversationRepository, TodoRepository
 from jarvis.utils.logging import configure_logging
 from jarvis.utils.paths import build_allowed_directories
+
+
+@dataclass(frozen=True)
+class JarvisRuntime:
+    """Shared runtime used by both CLI and desktop interfaces."""
+
+    settings: Settings
+    registry: SkillRegistry
+    router: IntentRouter
+    voice_input: VoiceInputService | None
+    text_to_speech: WindowsSapiTTS | None
 
 
 def build_registry(
@@ -102,43 +115,61 @@ def build_text_to_speech(settings: Settings) -> WindowsSapiTTS | None:
     return WindowsSapiTTS(rate=settings.tts.rate, volume=settings.tts.volume)
 
 
-def build_cli() -> JarvisCLI:
-    """Build the local-first text application with optional LLM fallback."""
+def build_runtime(settings: Settings | None = None) -> JarvisRuntime:
+    """Build one local-first runtime for any user interface."""
 
-    settings = load_settings()
-    configure_logging(settings.logging)
-    database = Database(resolve_project_path(settings.paths.database))
-    registry = build_registry(settings, database=database)
-    rule_router = RuleRouter(registry, settings.router)
+    runtime_settings = settings or load_settings()
+    configure_logging(runtime_settings.logging)
+    database = Database(resolve_project_path(runtime_settings.paths.database))
+    registry = build_registry(runtime_settings, database=database)
+    rule_router = RuleRouter(registry, runtime_settings.router)
 
     provider = None
     unavailable_reason: str | None = None
     try:
-        provider = create_llm_provider(settings.llm)
+        provider = create_llm_provider(runtime_settings.llm)
     except LLMConfigurationError as exc:
         unavailable_reason = f"LLM 配置错误：{exc}"
-        logger.warning("llm configuration status=invalid provider={}", settings.llm.provider)
+        logger.warning(
+            "llm configuration status=invalid provider={}",
+            runtime_settings.llm.provider,
+        )
 
     llm_router = None
     if provider is not None:
         context_manager = ContextManager(
             ConversationRepository(database),
-            history_turns=settings.llm.history_turns,
-            max_input_tokens=settings.llm.max_input_tokens,
+            history_turns=runtime_settings.llm.history_turns,
+            max_input_tokens=runtime_settings.llm.max_input_tokens,
         )
-        llm_router = LLMRouter(provider, registry, settings.llm, context_manager)
+        llm_router = LLMRouter(
+            provider, registry, runtime_settings.llm, context_manager
+        )
 
     router = IntentRouter(
         rule_router,
         llm_router,
-        allow_llm_fallback=settings.router.allow_llm_fallback,
+        allow_llm_fallback=runtime_settings.router.allow_llm_fallback,
         llm_unavailable_reason=unavailable_reason,
     )
+    return JarvisRuntime(
+        settings=runtime_settings,
+        registry=registry,
+        router=router,
+        voice_input=build_voice_input(runtime_settings),
+        text_to_speech=build_text_to_speech(runtime_settings),
+    )
+
+
+def build_cli() -> JarvisCLI:
+    """Build the interactive CLI from the shared runtime."""
+
+    runtime = build_runtime()
     return JarvisCLI(
-        router,
-        registry,
-        voice_input=build_voice_input(settings),
-        text_to_speech=build_text_to_speech(settings),
+        runtime.router,
+        runtime.registry,
+        voice_input=runtime.voice_input,
+        text_to_speech=runtime.text_to_speech,
     )
 
 

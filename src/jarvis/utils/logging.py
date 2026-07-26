@@ -7,7 +7,7 @@ from pathlib import Path
 
 from loguru import logger
 
-from jarvis.config import LoggingSettings, PROJECT_ROOT
+from jarvis.config import PROJECT_ROOT, LoggingSettings
 
 
 def configure_logging(settings: LoggingSettings) -> Path:

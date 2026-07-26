@@ -45,6 +45,12 @@ llm:
   request_timeout_seconds: 60
   skill_confidence_threshold: 0.7
 
+desktop:
+  minimize_to_tray: true
+  start_minimized: false
+  global_hotkey_enabled: true
+  global_hotkey: Ctrl+Alt+J
+
 data:
   enabled: true
   output_directory: data/outputs

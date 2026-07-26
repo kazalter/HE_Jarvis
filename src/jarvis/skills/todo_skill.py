@@ -7,7 +7,7 @@ from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Any
 
-from jarvis.models import SkillMatch, SkillResult, TodoItem
+from jarvis.models import SkillMatch, SkillResult
 from jarvis.safety.permissions import RiskLevel
 from jarvis.skills.base import BaseSkill
 from jarvis.storage.repositories import TodoRepository

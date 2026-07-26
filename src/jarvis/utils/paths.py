@@ -55,7 +55,7 @@ def resolve_known_directory(name: str, home: Path | None = None) -> Path:
 
     user_home = (home or Path.home()).expanduser().resolve()
     default_path = user_home / canonical_name
-    one_drive = os.getenv("OneDrive")
+    one_drive = os.getenv("ONEDRIVE")
     if not default_path.exists() and one_drive:
         one_drive_path = Path(one_drive) / canonical_name
         if one_drive_path.exists():

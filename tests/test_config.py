@@ -30,6 +30,8 @@ logging:
     assert settings.app.debug is True
     assert settings.router.allow_llm_fallback is False
     assert settings.logging.directory == Path("test-logs")
+    assert settings.desktop.global_hotkey == "Ctrl+Alt+J"
+    assert settings.desktop.minimize_to_tray is True
 
 
 def test_load_app_catalog_validates_alias_configuration() -> None:

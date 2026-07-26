@@ -1,6 +1,6 @@
 # Jarvis Desktop Agent
 
-Jarvis Desktop Agent 是一个面向 Windows 的本地优先桌面助手。当前版本为 **0.5.0**，完成了基础本地 Skill、安全网关、可选 LLM 结构化兜底，以及按键式本地语音输入输出。
+Jarvis Desktop Agent 是一个面向 Windows 的本地优先桌面助手。当前版本为 **0.6.0**，完成了基础本地 Skill、安全网关、可选 LLM 结构化兜底，以及按键式本地语音输入输出。
 
 ## 设计原则
 
@@ -30,8 +30,11 @@ Jarvis Desktop Agent 是一个面向 Windows 的本地优先桌面助手。当�
 - 可选项目内 CUDA 12 运行库与 `large-v3` GPU 高精度识别
 - 可关闭的 Windows SAPI TTS
 - `LOW / MEDIUM / HIGH / CRITICAL` 风险策略
+- PySide6 小型交互窗口与安全配置摘要
+- Windows 系统托盘和 `Ctrl + Alt + J` 全局快捷键
+- 桌面端一次性点击录音，CLI 继续作为回退入口
 
-当前不包含持续监听、唤醒词、GUI、文件删除、关机重启、任意 Shell、代码执行或浏览器自动化。
+当前不包含持续监听、唤醒词、文件删除、关机重启、任意 Shell、代码执行或浏览器自动化。
 
 ## 环境要求
 
@@ -43,16 +46,30 @@ Jarvis Desktop Agent 是一个面向 Windows 的本地优先桌面助手。当�
 
 ```powershell
 .\scripts\setup.ps1
-.\scripts\run.ps1
+.\scripts\run-desktop.ps1
 ```
 
-也可以运行：
+CLI 回退入口：
 
 ```powershell
+.\scripts\run.ps1
+# 或
 .\.venv\Scripts\python.exe -m jarvis
 ```
 
 PowerShell 脚本使用纯 ASCII，兼容 Windows PowerShell 5.1 的默认脚本编码行为。安装脚本默认使用清华 PyPI 镜像安装依赖；可通过 `-IndexUrl` 覆盖。Whisper 模型仅在第一次使用语音时下载。
+
+## 桌面窗口
+
+桌面端与 CLI 使用同一个 `JarvisRuntime`，不会绕过 Registry 或 SafetyGuard：
+
+- 关闭窗口时隐藏到系统托盘
+- 单击托盘图标或按 `Ctrl + Alt + J` 显示/隐藏
+- 点击“开始语音”后录音，再次点击才停止并识别
+- “设置摘要”只显示非敏感配置，不展示 API Key
+- 托盘菜单可显式退出
+
+桌面配置位于 `config/settings.yaml` 的 `desktop` 段。详细说明参见 [docs/desktop.md](docs/desktop.md)。
 
 ## 本地命令示例
 
@@ -211,9 +228,10 @@ API Key 只能放在环境变量或本地 `.env`，不要写入 `settings.yaml`�
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m ruff check src tests
 ```
 
-Provider 测试使用 `httpx.MockTransport`，不会访问真实 LLM 服务。应用启动、文件打开、进程关闭、浏览器、音量、录音、STT 和 TTS 单元测试均使用模拟对象。DataSkill 测试使用临时 CSV/Excel 和临时图表目录。
+Provider 测试使用 `httpx.MockTransport`，不会访问真实 LLM 服务。应用启动、文件打开、进程关闭、浏览器、音量、录音、STT 和 TTS 单元测试均使用模拟对象。DataSkill 测试使用临时 CSV/Excel 和临时图表目录。PySide6 窗口、一次性语音按钮、托盘关闭策略和全局快捷键使用离屏或模拟后端测试。
 
 ## 文档
 
@@ -222,7 +240,8 @@ Provider 测试使用 `httpx.MockTransport`，不会访问真实 LLM 服务。�
 - [LLM Provider 与路由](docs/llm.md)
 - [按键语音与 TTS](docs/speech.md)
 - [DataSkill 本地数据分析](docs/data.md)
+- [Windows 桌面窗口与托盘](docs/desktop.md)
 
-## 下一阶段
+## MVP 状态
 
-阶段六计划实现 Windows 系统托盘、全局快捷键和小型交互窗口；CLI 与本地 Skill 继续作为稳定回退入口。
+阶段一至阶段六均已完成：本地 Skill、安全执行链、结构化 LLM 兜底、按键语音、DataSkill、桌面窗口、托盘和全局快捷键均可用。持续监听、唤醒词、任意代码执行和危险系统操作明确不属于本 MVP。

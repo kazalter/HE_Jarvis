@@ -76,6 +76,15 @@ CLI 不接受模糊的“是”“好”等作为高风险确认，避免语音�
 - 麦克风、Whisper 或 TTS 失败时自动回退到文字模式。
 - 高风险操作不能通过语音自动确认，仍需 CLI 精确输入“确认执行”。
 
+## 桌面界面安全
+
+- 桌面窗口和 CLI 共享同一 Runtime、SkillRegistry 和 SafetyGuard。
+- `Ctrl + Alt + J` 使用 Windows `RegisterHotKey`，不使用低级键盘钩子，也不记录按键。
+- 界面显示用户或模型文本前进行 HTML 转义。
+- 设置摘要不读取或显示 API Key。
+- 桌面语音按钮保持一次性按键录音；隐藏到托盘不会启动麦克风。
+- 后台工作线程不能直接执行 Skill，必须通过 DesktopSession 和 Registry。
+
 ## 敏感信息
 
 - API Key 只从指定环境变量读取，不允许写入配置 YAML。

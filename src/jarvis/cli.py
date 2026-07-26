@@ -9,8 +9,8 @@ from typing import Protocol
 from loguru import logger
 
 from jarvis.models import RouteResult, SkillResult, SpeechTranscription
-from jarvis.speech.errors import SpeechError, TextToSpeechError
 from jarvis.skills.registry import SkillRegistry
+from jarvis.speech.errors import SpeechError, TextToSpeechError
 
 InputFunction = Callable[[str], str]
 OutputFunction = Callable[[str], None]
