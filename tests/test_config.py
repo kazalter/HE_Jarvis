@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from jarvis.config import LLMSettings, load_app_catalog, load_settings
+from jarvis.config import DataSettings, LLMSettings, load_app_catalog, load_settings
 
 
 def test_load_settings_and_environment_override(
@@ -37,6 +37,15 @@ def test_load_app_catalog_validates_alias_configuration() -> None:
 
     assert {"chrome", "vscode", "notepad"}.issubset(catalog.apps)
     assert "谷歌浏览器" in catalog.apps["chrome"].aliases
+
+
+def test_data_settings_enforce_resource_limits() -> None:
+    settings = DataSettings()
+
+    assert settings.output_directory == Path("data/outputs")
+    assert settings.max_rows == 100_000
+    with pytest.raises(ValidationError):
+        DataSettings(max_file_size_mb=0)
 
 
 def test_llm_settings_reject_non_http_base_url() -> None:

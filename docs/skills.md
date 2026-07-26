@@ -61,6 +61,16 @@ Skill 只能通过 `SkillRegistry.execute()` 执行。Registry 会先调用 `Saf
 
 待办修改属于 `MEDIUM` 风险。待办删除不等同于文件删除。
 
+### DataSkill
+
+- 读取允许目录中的 CSV、XLSX 和 XLS
+- 展示字段、类型、非空数量和缺失数量
+- 缺失值比例与描述统计
+- 白名单分组聚合：`sum/mean/count/min/max/median`
+- 白名单图表：柱状图、折线图和直方图
+
+读取和分析为 `LOW` 风险；图表导出为 `MEDIUM` 风险。输入受文件大小、行数、列数和分组结果数限制，输出固定在 `data/outputs/`。不执行任意 Python、Shell 或模型生成代码。完整命令参见 [data.md](data.md)。
+
 ## 新增 Skill
 
 1. 在 `src/jarvis/skills/` 新建模块并继承 `BaseSkill`。

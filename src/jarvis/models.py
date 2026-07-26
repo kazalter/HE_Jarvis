@@ -127,6 +127,37 @@ class SpeechTranscription(BaseModel):
     average_log_probability: float | None = None
 
 
+class DataAnalysisRequest(BaseModel):
+    """Strict whitelist of operations accepted by DataSkill."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    operation: Literal["fields", "missing", "describe", "aggregate", "chart"]
+    file_path: str = Field(min_length=1, max_length=1000)
+    group_by: str | None = Field(default=None, min_length=1, max_length=200)
+    value_column: str | None = Field(default=None, min_length=1, max_length=200)
+    aggregation: Literal["sum", "mean", "count", "min", "max", "median"] = "mean"
+    chart_type: Literal["bar", "line", "histogram"] = "bar"
+
+    @field_validator("file_path", "group_by", "value_column", mode="before")
+    @classmethod
+    def strip_data_parameter(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def validate_operation_parameters(self) -> "DataAnalysisRequest":
+        if self.operation == "aggregate" and not (
+            self.group_by and self.value_column
+        ):
+            raise ValueError("aggregate requires group_by and value_column")
+        if self.operation == "chart":
+            if not self.value_column:
+                raise ValueError("chart requires value_column")
+            if self.chart_type in {"bar", "line"} and not self.group_by:
+                raise ValueError("bar and line charts require group_by")
+        return self
+
+
 class SkillResult(BaseModel):
     """Standard result returned by every skill."""
 

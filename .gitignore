@@ -15,6 +15,7 @@ dist/
 # Runtime data
 data/logs/
 data/models/
+data/outputs/
 data/*.db
 
 # Editors and OS

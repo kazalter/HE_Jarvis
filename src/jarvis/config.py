@@ -102,6 +102,17 @@ class LLMSettings(BaseModel):
         return value.rstrip("/")
 
 
+class DataSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = True
+    output_directory: Path = Path("data/outputs")
+    max_file_size_mb: int = Field(default=50, ge=1, le=500)
+    max_rows: int = Field(default=100_000, ge=1, le=1_000_000)
+    max_columns: int = Field(default=200, ge=1, le=2000)
+    max_group_results: int = Field(default=100, ge=1, le=1000)
+
+
 class SpeechSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -161,6 +172,7 @@ class Settings(BaseModel):
     paths: PathsSettings = Field(default_factory=PathsSettings)
     web: WebSettings = Field(default_factory=WebSettings)
     llm: LLMSettings = Field(default_factory=LLMSettings)
+    data: DataSettings = Field(default_factory=DataSettings)
     speech: SpeechSettings = Field(default_factory=SpeechSettings)
     tts: TTSSettings = Field(default_factory=TTSSettings)
 

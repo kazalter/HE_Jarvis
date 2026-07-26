@@ -1,6 +1,6 @@
 # Jarvis Desktop Agent
 
-Jarvis Desktop Agent 是一个面向 Windows 的本地优先桌面助手。当前版本为 **0.4.1**，完成了基础本地 Skill、安全网关、可选 LLM 结构化兜底，以及按键式本地语音输入输出。
+Jarvis Desktop Agent 是一个面向 Windows 的本地优先桌面助手。当前版本为 **0.5.0**，完成了基础本地 Skill、安全网关、可选 LLM 结构化兜底，以及按键式本地语音输入输出。
 
 ## 设计原则
 
@@ -20,6 +20,7 @@ Jarvis Desktop Agent 是一个面向 Windows 的本地优先桌面助手。当�
 - TimeSkill：本地时间、日期和非阻塞计时器
 - WebSkill：默认浏览器搜索和安全 URL 打开
 - TodoSkill：SQLite 本地待办管理
+- DataSkill：受限 CSV/Excel 字段、缺失值、统计、聚合与图表导出
 - Ollama Provider
 - OpenAI-compatible Chat Completions Provider
 - Local-first IntentRouter 与结构化 LLM Router
@@ -51,7 +52,7 @@ Jarvis Desktop Agent 是一个面向 Windows 的本地优先桌面助手。当�
 .\.venv\Scripts\python.exe -m jarvis
 ```
 
-PowerShell 脚本使用纯 ASCII，兼容 Windows PowerShell 5.1 的默认脚本编码行为。安装脚本会安装语音运行依赖，但 Whisper 模型仅在第一次使用语音时下载。
+PowerShell 脚本使用纯 ASCII，兼容 Windows PowerShell 5.1 的默认脚本编码行为。安装脚本默认使用清华 PyPI 镜像安装依赖；可通过 `-IndexUrl` 覆盖。Whisper 模型仅在第一次使用语音时下载。
 
 ## 本地命令示例
 
@@ -81,6 +82,12 @@ Chrome 开了吗
 添加待办：明天下午复习 SQL
 查看待办
 把复习 SQL 标记为完成
+
+数据字段 sales.csv
+数据缺失 sales.xlsx
+描述统计 sales.csv
+数据聚合 sales.csv 分组列=部门 数值列=销售额 方法=总和
+数据图表 sales.csv 类型=柱状图 分组列=部门 数值列=销售额 方法=平均值
 ```
 
 以上明确命令不会调用 LLM。
@@ -195,9 +202,10 @@ API Key 只能放在环境变量或本地 `.env`，不要写入 `settings.yaml`�
 - 应用别名：`config/app_aliases.yaml`
 - SQLite：`data/jarvis.db`
 - 日志：`data/logs/jarvis.log`
+- 图表导出：`data/outputs/`
 - 本地密钥：`.env`
 
-文件搜索默认仅限 Desktop、Downloads 和 Documents。
+文件搜索和数据读取默认仅限 Desktop、Downloads 和 Documents。DataSkill 只接受 `.csv/.xlsx/.xls`，并限制文件大小、行列数和聚合结果数。
 
 ## 测试
 
@@ -205,7 +213,7 @@ API Key 只能放在环境变量或本地 `.env`，不要写入 `settings.yaml`�
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-Provider 测试使用 `httpx.MockTransport`，不会访问真实 LLM 服务。应用启动、文件打开、进程关闭、浏览器、音量、录音、STT 和 TTS 单元测试均使用模拟对象。
+Provider 测试使用 `httpx.MockTransport`，不会访问真实 LLM 服务。应用启动、文件打开、进程关闭、浏览器、音量、录音、STT 和 TTS 单元测试均使用模拟对象。DataSkill 测试使用临时 CSV/Excel 和临时图表目录。
 
 ## 文档
 
@@ -213,7 +221,8 @@ Provider 测试使用 `httpx.MockTransport`，不会访问真实 LLM 服务。�
 - [安全设计](docs/security.md)
 - [LLM Provider 与路由](docs/llm.md)
 - [按键语音与 TTS](docs/speech.md)
+- [DataSkill 本地数据分析](docs/data.md)
 
 ## 下一阶段
 
-阶段五计划实现 DataSkill：CSV/Excel 读取、字段和类型检查、缺失值分析、描述统计、白名单分组聚合与图表导出，不执行模型生成的任意 Python 代码。
+阶段六计划实现 Windows 系统托盘、全局快捷键和小型交互窗口；CLI 与本地 Skill 继续作为稳定回退入口。

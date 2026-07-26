@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [ValidateSet("3.11", "3.12")]
-    [string]$PythonVersion = "3.12"
+    [string]$PythonVersion = "3.12",
+    [string]$IndexUrl = "https://pypi.tuna.tsinghua.edu.cn/simple"
 )
 
 $ErrorActionPreference = "Stop"
@@ -20,10 +21,10 @@ if (-not (Test-Path ".venv\Scripts\python.exe")) {
     }
 }
 
-Write-Host "Installing Jarvis and test dependencies..."
-& .\.venv\Scripts\python.exe -m pip install --upgrade pip
+Write-Host "Installing Jarvis and test dependencies from $IndexUrl..."
+& .\.venv\Scripts\python.exe -m pip install --upgrade pip --index-url $IndexUrl
 if ($LASTEXITCODE -ne 0) { throw "Failed to upgrade pip." }
-& .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+& .\.venv\Scripts\python.exe -m pip install -e ".[dev]" --index-url $IndexUrl
 if ($LASTEXITCODE -ne 0) { throw "Failed to install project dependencies." }
 
 Write-Host "Setup complete. Run .\scripts\run.ps1 to start Jarvis."

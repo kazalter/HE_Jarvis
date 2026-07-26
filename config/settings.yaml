@@ -45,6 +45,14 @@ llm:
   request_timeout_seconds: 60
   skill_confidence_threshold: 0.7
 
+data:
+  enabled: true
+  output_directory: data/outputs
+  max_file_size_mb: 50
+  max_rows: 100000
+  max_columns: 200
+  max_group_results: 100
+
 speech:
   enabled: false
   whisper_model: small

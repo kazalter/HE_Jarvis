@@ -16,6 +16,7 @@ from jarvis.speech.service import VoiceInputService
 from jarvis.speech.stt import FasterWhisperSTT
 from jarvis.speech.tts import WindowsSapiTTS
 from jarvis.skills.app_skill import AppSkill
+from jarvis.skills.data_skill import DataSkill
 from jarvis.skills.file_skill import FileSkill
 from jarvis.skills.registry import SkillRegistry
 from jarvis.skills.system_skill import SystemSkill
@@ -51,6 +52,17 @@ def build_registry(
         ),
         TodoSkill(todo_repository),
     ]
+    if settings.data.enabled:
+        skills.append(
+            DataSkill(
+                allowed_directories,
+                resolve_project_path(settings.data.output_directory),
+                max_file_size_mb=settings.data.max_file_size_mb,
+                max_rows=settings.data.max_rows,
+                max_columns=settings.data.max_columns,
+                max_group_results=settings.data.max_group_results,
+            )
+        )
     return SkillRegistry(skills, safety_guard=SafetyGuard(settings.safety))
 
 
