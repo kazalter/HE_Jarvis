@@ -66,6 +66,38 @@ def test_stt_lazily_loads_model_and_returns_validated_text(tmp_path: Path) -> No
     assert len(factory_calls) == 1
     assert factory_calls[0]["download_root"] == str((tmp_path / "models").resolve())
     assert model.calls[0]["vad_filter"] is True
+    assert model.calls[0]["beam_size"] == 5
+    assert model.calls[0]["vad_parameters"] == {
+        "min_silence_duration_ms": 300
+    }
+
+
+def test_stt_passes_accuracy_hotwords_to_model(tmp_path: Path) -> None:
+    model = FakeWhisperModel(
+        [SimpleNamespace(text="打开记事本", avg_logprob=-0.1)]
+    )
+    stt = make_stt(tmp_path, model, [])
+    stt._hotwords = "打开 记事本"
+
+    stt.transcribe(np.ones(1000, dtype=np.float32))
+
+    assert model.calls[0]["hotwords"] == "打开 记事本"
+
+
+def test_cuda_device_prepares_project_cuda_libraries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    model = FakeWhisperModel([SimpleNamespace(text="测试", avg_logprob=-0.1)])
+    stt = make_stt(tmp_path, model, [])
+    stt._device = "cuda"
+    calls: list[bool] = []
+    monkeypatch.setattr(
+        "jarvis.speech.stt.configure_cuda_dlls", lambda: calls.append(True)
+    )
+
+    stt.prepare()
+
+    assert calls == [True]
 
 
 def test_stt_normalizes_traditional_chinese_for_local_rules(tmp_path: Path) -> None:

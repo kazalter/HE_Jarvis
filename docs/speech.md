@@ -62,13 +62,31 @@ JARVIS_WHISPER_MODEL=tiny
 
 默认使用 `CPU + int8`，这是 Windows 上无需额外 CUDA Runtime 的稳定配置。模型会在录音期间由后台线程预加载，以覆盖一部分首次冷启动时间；按 Enter 后会显示“正在转写”提示。
 
-如果明确安装了与 CTranslate2 兼容的 CUDA 12 cuBLAS/cuDNN，可将设备改成 `cuda`。仅检测到 NVIDIA 显卡并不代表 CUDA 动态库完整，不建议盲目使用 `auto`。
+如果有 8 GB 以上 NVIDIA 显存，可安装项目内 CUDA 运行库并下载高精度模型：
+
+```powershell
+.\scripts\setup-gpu.ps1
+.\scripts\download-whisper-model.ps1 -Model large-v3
+```
+
+两个脚本分别使用清华 PyPI 镜像和 Hugging Face 国内镜像。下载支持重试和断点续传。完成后配置：
+
+```dotenv
+JARVIS_WHISPER_MODEL=data/models/whisper/faster-whisper-large-v3
+JARVIS_WHISPER_DEVICE=cuda
+JARVIS_WHISPER_COMPUTE_TYPE=int8_float16
+```
+
+项目会在加载 CTranslate2 前显式加载虚拟环境中的 CUDA DLL，不要求把依赖安装进系统目录。仅检测到 NVIDIA 显卡并不代表 CUDA 动态库完整，不建议盲目使用 `auto`。
+
+转写默认使用 Beam Search 5、300 ms VAD 静音阈值和常用命令热词。相较 `tiny`，`large-v3` 对中文同音词和短命令更准确，但需要更多磁盘、显存和首次加载时间。
 
 可在 `config/settings.yaml` 中配置：
 
 - `device`: `auto`、`cpu` 或 `cuda`
 - `compute_type`
 - `language`
+- `beam_size`、`hotwords`、`vad_min_silence_ms`
 - `microphone_device`
 - 最短/最长录音时间
 - 语言概率和平均 log probability 阈值

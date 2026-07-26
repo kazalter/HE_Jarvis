@@ -75,6 +75,9 @@ def build_voice_input(settings: Settings) -> VoiceInputService | None:
         model_directory=resolve_project_path(settings.speech.model_directory),
         min_language_probability=settings.speech.min_language_probability,
         min_average_log_probability=settings.speech.min_average_log_probability,
+        beam_size=settings.speech.beam_size,
+        hotwords=settings.speech.hotwords,
+        vad_min_silence_ms=settings.speech.vad_min_silence_ms,
     )
     return VoiceInputService(recorder, transcriber)
 

@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from jarvis.models import SpeechTranscription
 from jarvis.speech.errors import TranscriptionError
+from jarvis.utils.nvidia import configure_cuda_dlls
 
 ModelFactory = Callable[..., Any]
 TextNormalizer = Callable[[str], str]
@@ -32,6 +33,9 @@ class FasterWhisperSTT:
         model_directory: Path,
         min_language_probability: float,
         min_average_log_probability: float,
+        beam_size: int = 5,
+        hotwords: list[str] | None = None,
+        vad_min_silence_ms: int = 300,
         model_factory: ModelFactory | None = None,
         text_normalizer: TextNormalizer | None = None,
     ) -> None:
@@ -43,6 +47,9 @@ class FasterWhisperSTT:
         self._model_directory = model_directory.expanduser().resolve()
         self._min_language_probability = min_language_probability
         self._min_average_log_probability = min_average_log_probability
+        self._beam_size = beam_size
+        self._hotwords = " ".join(hotwords or ()) or None
+        self._vad_min_silence_ms = vad_min_silence_ms
         self._model_factory = model_factory
         self._text_normalizer = text_normalizer
         self._model: Any | None = None
@@ -55,6 +62,11 @@ class FasterWhisperSTT:
             if self._model is not None:
                 return self._model
             factory = self._model_factory
+            if self._device in {"cuda", "auto"}:
+                try:
+                    configure_cuda_dlls()
+                except RuntimeError as exc:
+                    raise TranscriptionError(str(exc)) from exc
             if factory is None:
                 try:
                     from faster_whisper import WhisperModel
@@ -79,7 +91,7 @@ class FasterWhisperSTT:
             self._model = model
             logger.info(
                 "whisper model={} device={} load_seconds={:.2f}",
-                self._model_name,
+                Path(self._model_name).name,
                 self._device,
                 perf_counter() - started_at,
             )
@@ -114,8 +126,12 @@ class FasterWhisperSTT:
             segments_iterator, info = model.transcribe(
                 audio,
                 language=self._language or None,
-                beam_size=1,
+                beam_size=self._beam_size,
                 vad_filter=True,
+                vad_parameters={
+                    "min_silence_duration_ms": self._vad_min_silence_ms
+                },
+                hotwords=self._hotwords,
                 condition_on_previous_text=False,
             )
             segments = list(segments_iterator)

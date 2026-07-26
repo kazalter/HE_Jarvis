@@ -51,6 +51,19 @@ speech:
   device: cpu
   compute_type: int8
   language: zh
+  beam_size: 5
+  hotwords:
+    - 打开
+    - 关闭
+    - 查看
+    - 搜索
+    - 文件夹
+    - 记事本
+    - 浏览器
+    - Chrome
+    - VS Code
+    - 待办
+  vad_min_silence_ms: 300
   sample_rate: 16000
   channels: 1
   microphone_device: null

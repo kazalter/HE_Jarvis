@@ -1,6 +1,6 @@
 # Jarvis Desktop Agent
 
-Jarvis Desktop Agent 是一个面向 Windows 的本地优先桌面助手。当前版本为 **0.4.0**，完成了基础本地 Skill、安全网关、可选 LLM 结构化兜底，以及按键式本地语音输入输出。
+Jarvis Desktop Agent 是一个面向 Windows 的本地优先桌面助手。当前版本为 **0.4.1**，完成了基础本地 Skill、安全网关、可选 LLM 结构化兜底，以及按键式本地语音输入输出。
 
 ## 设计原则
 
@@ -25,7 +25,8 @@ Jarvis Desktop Agent 是一个面向 Windows 的本地优先桌面助手。当�
 - Local-first IntentRouter 与结构化 LLM Router
 - 最近上下文和输入/输出 Token 预算
 - Faster Whisper 按键式本地语音识别
-- Whisper 繁体转简体和低置信度拦截
+- Whisper 繁体转简体、Beam Search、命令热词和低置信度拦截
+- 可选项目内 CUDA 12 运行库与 `large-v3` GPU 高精度识别
 - 可关闭的 Windows SAPI TTS
 - `LOW / MEDIUM / HIGH / CRITICAL` 风险策略
 
@@ -108,6 +109,25 @@ Jarvis：录音已开始，请说话。
 ```
 
 再次按 Enter 后才会转写和执行。也可以输入 `voice` 或 `语音`。麦克风、模型或 TTS 不可用时会自动保留文字模式。详细说明参见 [docs/speech.md](docs/speech.md)。
+
+### 高精度 GPU 语音（可选）
+
+8 GB 以上 NVIDIA 显存建议使用 `large-v3 + CUDA + int8_float16`。CUDA 包从清华 PyPI 镜像安装，模型从 Hugging Face 国内镜像下载并保存在项目内：
+
+```powershell
+.\scripts\setup-gpu.ps1
+.\scripts\download-whisper-model.ps1 -Model large-v3
+```
+
+然后在 `.env` 中设置：
+
+```dotenv
+JARVIS_WHISPER_MODEL=data/models/whisper/faster-whisper-large-v3
+JARVIS_WHISPER_DEVICE=cuda
+JARVIS_WHISPER_COMPUTE_TYPE=int8_float16
+```
+
+没有 NVIDIA GPU 时继续使用默认 `CPU + int8`。模型和 CUDA 依赖都不会提交到 Git。
 
 ## 启用 Ollama
 

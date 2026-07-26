@@ -110,6 +110,22 @@ class SpeechSettings(BaseModel):
     device: Literal["auto", "cpu", "cuda"] = "cpu"
     compute_type: str = "int8"
     language: str = "zh"
+    beam_size: int = Field(default=5, ge=1, le=10)
+    hotwords: list[str] = Field(
+        default_factory=lambda: [
+            "打开",
+            "关闭",
+            "查看",
+            "搜索",
+            "文件夹",
+            "记事本",
+            "浏览器",
+            "Chrome",
+            "VS Code",
+            "待办",
+        ]
+    )
+    vad_min_silence_ms: int = Field(default=300, ge=100, le=2000)
     sample_rate: int = Field(default=16_000, ge=8_000, le=48_000)
     channels: int = Field(default=1, ge=1, le=2)
     microphone_device: int | str | None = None
@@ -185,6 +201,7 @@ def _apply_environment_overrides(data: dict[str, Any]) -> dict[str, Any]:
         ("JARVIS_SPEECH_ENABLED", speech, "enabled"),
         ("JARVIS_WHISPER_MODEL", speech, "whisper_model"),
         ("JARVIS_WHISPER_DEVICE", speech, "device"),
+        ("JARVIS_WHISPER_COMPUTE_TYPE", speech, "compute_type"),
         ("JARVIS_TTS_ENABLED", tts, "enabled"),
     )
     for environment_name, section, key in overrides:
