@@ -1,0 +1,46 @@
+app:
+  name: Jarvis Desktop Agent
+  language: zh-CN
+  debug: false
+
+router:
+  local_match_threshold: 0.8
+  confirmation_threshold: 0.5
+  allow_llm_fallback: true
+
+logging:
+  level: INFO
+  directory: data/logs
+  rotation: 10 MB
+  retention: 14 days
+
+safety:
+  require_confirmation_for_high_risk: true
+  allow_shell_execution: false
+  allow_file_deletion: false
+
+paths:
+  allowed_search_directories:
+    - Desktop
+    - Downloads
+    - Documents
+  database: data/jarvis.db
+  app_aliases_file: config/app_aliases.yaml
+
+web:
+  search_url: https://www.google.com/search?q={query}
+  known_sites:
+    github: https://github.com
+    必应: https://www.bing.com
+
+llm:
+  enabled: false
+  provider: ollama
+  model: qwen3
+  base_url: http://localhost:11434
+  api_key_env: OPENAI_API_KEY
+  max_input_tokens: 2000
+  max_output_tokens: 500
+  history_turns: 2
+  request_timeout_seconds: 60
+  skill_confidence_threshold: 0.7

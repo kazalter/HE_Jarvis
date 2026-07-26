@@ -1,0 +1,36 @@
+apps:
+  chrome:
+    display_name: Chrome
+    aliases: [Chrome, 谷歌浏览器, 浏览器]
+    executable: chrome.exe
+    candidate_paths:
+      - "%PROGRAMFILES%\\Google\\Chrome\\Application\\chrome.exe"
+      - "%PROGRAMFILES(X86)%\\Google\\Chrome\\Application\\chrome.exe"
+      - "%LOCALAPPDATA%\\Google\\Chrome\\Application\\chrome.exe"
+    process_names: [chrome.exe]
+
+  vscode:
+    display_name: VS Code
+    aliases: [VS Code, Visual Studio Code, 代码编辑器]
+    executable: code.cmd
+    candidate_paths:
+      - "%LOCALAPPDATA%\\Programs\\Microsoft VS Code\\Code.exe"
+      - "%PROGRAMFILES%\\Microsoft VS Code\\Code.exe"
+    process_names: [Code.exe]
+
+  notepad:
+    display_name: 记事本
+    aliases: [记事本, Notepad]
+    executable: notepad.exe
+    candidate_paths:
+      - "%WINDIR%\\System32\\notepad.exe"
+    process_names: [notepad.exe]
+
+  wechat:
+    display_name: 微信
+    aliases: [微信, WeChat]
+    executable: WeChat.exe
+    candidate_paths:
+      - "%PROGRAMFILES%\\Tencent\\WeChat\\WeChat.exe"
+      - "%PROGRAMFILES(X86)%\\Tencent\\WeChat\\WeChat.exe"
+    process_names: [WeChat.exe]

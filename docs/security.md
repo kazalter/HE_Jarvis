@@ -1,0 +1,65 @@
+# 安全设计
+
+## 执行链
+
+```text
+用户输入
+  → Pydantic 长度与类型校验
+  → RuleRouter 本地匹配
+  → SkillRegistry
+  → SafetyGuard
+  → Skill.execute
+```
+
+Safety Guard 在 Skill 产生副作用之前运行。即使 Skill 由 LLM 选择，也不能绕过 Registry 和 Safety Guard。
+
+## 风险等级
+
+- `LOW`：查询状态、搜索文件、打开目录、打开应用或网页
+- `MEDIUM`：关闭普通应用、调节音量、修改待办；允许执行并记录日志
+- `HIGH`：必须输入完整短语“确认执行”后才能继续
+- `CRITICAL`：即使确认也拒绝执行
+
+CLI 不接受模糊的“是”“好”等作为高风险确认，避免语音转写或误输入触发操作。
+
+## 当前默认禁用
+
+- 文件删除、覆盖和批量移动
+- 任意 Shell、PowerShell 或脚本执行
+- 关机、重启、注销
+- 任意进程结束
+- 管理员操作
+- 关键注册表修改
+- 软件安装和卸载
+
+这些命令没有对应 Skill，因此会保持未匹配状态。
+
+## 路径安全
+
+- 文件搜索仅访问配置中的 Desktop、Downloads、Documents 或显式允许目录。
+- 使用 `Path.resolve()` 获取规范路径。
+- 使用 `Path.is_relative_to()` 验证路径仍在允许根目录中。
+- 搜索结果再次进行包含关系验证，避免链接或目录穿越越界。
+- 不扫描磁盘根目录。
+
+## 网页与进程安全
+
+- WebSkill 只允许 `http` 和 `https`。
+- 拒绝 URL 中嵌入用户名或密码。
+- AppSkill 使用参数数组或 Windows `startfile`，不使用 `shell=True`。
+- AppSkill 只能关闭配置中声明的进程名。
+
+## LLM 输出安全
+
+- 模型只能返回 `use_skill` 或 `chat` 结构化 JSON。
+- Pydantic 拒绝未知字段、未知 Skill 和不合法数据类型。
+- 低置信度选择不会执行。
+- `confirmed` 参数禁止由模型提供，高风险确认只能来自 CLI 用户输入。
+- Prompt 不包含 Skill 源码、完整文件内容或全部历史。
+- 不提供 Shell、文件删除、关机或代码执行 Skill。
+
+## 敏感信息
+
+- API Key 只从指定环境变量读取，不允许写入配置 YAML。
+- `.env` 和数据库被 Git 忽略。
+- 日志记录路由、Skill、风险等级、Token 数量、结果和耗时，不记录 API Key、Prompt、文件正文或数据库完整内容。

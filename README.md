@@ -1,0 +1,169 @@
+# Jarvis Desktop Agent
+
+Jarvis Desktop Agent 是一个面向 Windows 的本地优先桌面助手。当前版本为 **0.3.0**，完成了基础本地 Skill、安全网关以及可选的 LLM 结构化兜底。
+
+## 设计原则
+
+- 本地规则和 Skill 优先
+- 简单命令零 Token
+- 未识别指令才允许调用 LLM
+- LLM 输出必须通过 Pydantic 结构校验
+- 所有 Skill 执行必须经过 SafetyGuard
+- 不使用无限 ReAct 或自主规划循环
+
+## 当前能力
+
+- AppSkill：打开、关闭、检查配置中的 Windows 应用
+- FileSkill：在允许目录中搜索、打开和查看文件
+- SystemSkill：CPU、内存、磁盘、电池、进程摘要和音量控制
+- TimeSkill：本地时间、日期和非阻塞计时器
+- WebSkill：默认浏览器搜索和安全 URL 打开
+- TodoSkill：SQLite 本地待办管理
+- Ollama Provider
+- OpenAI-compatible Chat Completions Provider
+- Local-first IntentRouter 与结构化 LLM Router
+- 最近上下文和输入/输出 Token 预算
+- `LOW / MEDIUM / HIGH / CRITICAL` 风险策略
+
+当前不包含语音、GUI、文件删除、关机重启、任意 Shell、代码执行或浏览器自动化。
+
+## 环境要求
+
+- Windows 10 或 Windows 11
+- Windows PowerShell 5.1 或 PowerShell 7
+- Python 3.11 或 Python 3.12
+
+## 安装与启动
+
+```powershell
+.\scripts\setup.ps1
+.\scripts\run.ps1
+```
+
+也可以运行：
+
+```powershell
+.\.venv\Scripts\python.exe -m jarvis
+```
+
+PowerShell 脚本使用纯 ASCII，兼容 Windows PowerShell 5.1 的默认脚本编码行为。
+
+## 本地命令示例
+
+```text
+现在几点
+今天几号
+设置一个 5 分钟计时器
+
+打开 Chrome
+打开 VS Code
+关闭记事本
+Chrome 开了吗
+
+打开下载文件夹
+查找桌面上的 PDF
+打开名为项目计划书的文件
+
+查看 CPU 使用率
+查看内存使用率
+还有多少磁盘空间
+查看当前运行进程
+把音量调低
+
+搜索 SQL 窗口函数
+打开 GitHub
+
+添加待办：明天下午复习 SQL
+查看待办
+把复习 SQL 标记为完成
+```
+
+以上明确命令不会调用 LLM。
+
+## 启用 Ollama
+
+LLM 默认关闭，因此未安装 Ollama 或未配置 API 时，本地 Skill 仍可正常运行。
+
+准备本地模型：
+
+```powershell
+ollama pull qwen3
+```
+
+复制环境变量示例：
+
+```powershell
+Copy-Item .env.example .env
+```
+
+编辑 `.env`：
+
+```dotenv
+JARVIS_LLM_ENABLED=true
+JARVIS_LLM_PROVIDER=ollama
+JARVIS_LLM_MODEL=qwen3
+JARVIS_LLM_BASE_URL=http://localhost:11434
+```
+
+## 启用 OpenAI-compatible API
+
+```dotenv
+JARVIS_LLM_ENABLED=true
+JARVIS_LLM_PROVIDER=openai_compatible
+JARVIS_LLM_MODEL=your-model
+JARVIS_LLM_BASE_URL=https://your-provider.example/v1
+OPENAI_API_KEY=your-secret
+```
+
+API Key 只能放在环境变量或本地 `.env`，不要写入 `settings.yaml`。`.env` 已被 Git 忽略。
+
+详细说明参见 [docs/llm.md](docs/llm.md)。
+
+## LLM 路由安全
+
+```text
+输入
+ → RuleRouter
+ ├─ 本地匹配 → SkillRegistry → SafetyGuard → Skill
+ └─ 未匹配且 LLM 已启用
+      → 单次 LLM 调用
+      → Pydantic JSON 校验
+      ├─ use_skill → SkillRegistry → SafetyGuard → Skill
+      └─ chat → 返回回答
+```
+
+模型不能：
+
+- 自行确认高风险操作
+- 调用未注册 Skill
+- 执行 Shell 或生成代码运行
+- 绕过路径限制
+- 绕过 SafetyGuard
+
+## 配置与数据
+
+- 主配置：`config/settings.yaml`
+- 应用别名：`config/app_aliases.yaml`
+- SQLite：`data/jarvis.db`
+- 日志：`data/logs/jarvis.log`
+- 本地密钥：`.env`
+
+文件搜索默认仅限 Desktop、Downloads 和 Documents。
+
+## 测试
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest
+```
+
+Provider 测试使用 `httpx.MockTransport`，不会访问真实 LLM 服务。应用启动、文件打开、进程关闭、浏览器和音量测试同样使用模拟对象。
+
+## 文档
+
+- [Skill 说明](docs/skills.md)
+- [安全设计](docs/security.md)
+- [LLM Provider 与路由](docs/llm.md)
+
+## 下一阶段
+
+阶段四计划加入按键录音、Faster Whisper、可关闭的 TTS 和麦克风不可用时的文字回退，不实现持续监听或唤醒词。
