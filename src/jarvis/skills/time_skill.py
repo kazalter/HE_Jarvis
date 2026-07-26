@@ -41,9 +41,11 @@ class TimeSkill(BaseSkill):
         "seconds": "integer 1..86400, required only for timer",
     }
 
-    _time_pattern = re.compile(r"^(?:现在|当前)?(?:是)?几点(?:了)?[？?]?$|^当前时间[？?]?$")
+    _time_pattern = re.compile(
+        r"^(?:现在|当前)?(?:是)?几点(?:了)?[。！？!?]?$|^当前时间[。！？!?]?$"
+    )
     _date_pattern = re.compile(
-        r"^(?:今天|当前)(?:是)?(?:几号|几月几日|什么日期)[？?]?$|^当前日期[？?]?$"
+        r"^(?:今天|当前)(?:是)?(?:几号|几月几日|什么日期)[。！？!?]?$|^当前日期[。！？!?]?$"
     )
 
     _timer_pattern = re.compile(

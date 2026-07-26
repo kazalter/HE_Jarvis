@@ -1,6 +1,6 @@
 # Jarvis Desktop Agent
 
-Jarvis Desktop Agent 是一个面向 Windows 的本地优先桌面助手。当前版本为 **0.3.0**，完成了基础本地 Skill、安全网关以及可选的 LLM 结构化兜底。
+Jarvis Desktop Agent 是一个面向 Windows 的本地优先桌面助手。当前版本为 **0.4.0**，完成了基础本地 Skill、安全网关、可选 LLM 结构化兜底，以及按键式本地语音输入输出。
 
 ## 设计原则
 
@@ -10,6 +10,7 @@ Jarvis Desktop Agent 是一个面向 Windows 的本地优先桌面助手。当�
 - LLM 输出必须通过 Pydantic 结构校验
 - 所有 Skill 执行必须经过 SafetyGuard
 - 不使用无限 ReAct 或自主规划循环
+- 语音采用按键录音，不持续监听麦克风
 
 ## 当前能力
 
@@ -23,9 +24,12 @@ Jarvis Desktop Agent 是一个面向 Windows 的本地优先桌面助手。当�
 - OpenAI-compatible Chat Completions Provider
 - Local-first IntentRouter 与结构化 LLM Router
 - 最近上下文和输入/输出 Token 预算
+- Faster Whisper 按键式本地语音识别
+- Whisper 繁体转简体和低置信度拦截
+- 可关闭的 Windows SAPI TTS
 - `LOW / MEDIUM / HIGH / CRITICAL` 风险策略
 
-当前不包含语音、GUI、文件删除、关机重启、任意 Shell、代码执行或浏览器自动化。
+当前不包含持续监听、唤醒词、GUI、文件删除、关机重启、任意 Shell、代码执行或浏览器自动化。
 
 ## 环境要求
 
@@ -46,7 +50,7 @@ Jarvis Desktop Agent 是一个面向 Windows 的本地优先桌面助手。当�
 .\.venv\Scripts\python.exe -m jarvis
 ```
 
-PowerShell 脚本使用纯 ASCII，兼容 Windows PowerShell 5.1 的默认脚本编码行为。
+PowerShell 脚本使用纯 ASCII，兼容 Windows PowerShell 5.1 的默认脚本编码行为。安装脚本会安装语音运行依赖，但 Whisper 模型仅在第一次使用语音时下载。
 
 ## 本地命令示例
 
@@ -79,6 +83,30 @@ Chrome 开了吗
 ```
 
 以上明确命令不会调用 LLM。
+
+## 启用按键语音
+
+复制并编辑本地环境变量：
+
+```powershell
+Copy-Item .env.example .env
+```
+
+```dotenv
+JARVIS_SPEECH_ENABLED=true
+JARVIS_WHISPER_MODEL=small
+JARVIS_TTS_ENABLED=false
+```
+
+启动后输入：
+
+```text
+Jarvis > /voice
+Jarvis：录音已开始，请说话。
+按 Enter 停止录音 >
+```
+
+再次按 Enter 后才会转写和执行。也可以输入 `voice` 或 `语音`。麦克风、模型或 TTS 不可用时会自动保留文字模式。详细说明参见 [docs/speech.md](docs/speech.md)。
 
 ## 启用 Ollama
 
@@ -156,14 +184,15 @@ API Key 只能放在环境变量或本地 `.env`，不要写入 `settings.yaml`�
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-Provider 测试使用 `httpx.MockTransport`，不会访问真实 LLM 服务。应用启动、文件打开、进程关闭、浏览器和音量测试同样使用模拟对象。
+Provider 测试使用 `httpx.MockTransport`，不会访问真实 LLM 服务。应用启动、文件打开、进程关闭、浏览器、音量、录音、STT 和 TTS 单元测试均使用模拟对象。
 
 ## 文档
 
 - [Skill 说明](docs/skills.md)
 - [安全设计](docs/security.md)
 - [LLM Provider 与路由](docs/llm.md)
+- [按键语音与 TTS](docs/speech.md)
 
 ## 下一阶段
 
-阶段四计划加入按键录音、Faster Whisper、可关闭的 TTS 和麦克风不可用时的文字回退，不实现持续监听或唤醒词。
+阶段五计划实现 DataSkill：CSV/Excel 读取、字段和类型检查、缺失值分析、描述统计、白名单分组聚合与图表导出，不执行模型生成的任意 Python 代码。

@@ -11,6 +11,10 @@ from jarvis.router.intent_router import IntentRouter
 from jarvis.router.llm_router import LLMRouter
 from jarvis.router.rule_router import RuleRouter
 from jarvis.safety.guard import SafetyGuard
+from jarvis.speech.recorder import AudioRecorder
+from jarvis.speech.service import VoiceInputService
+from jarvis.speech.stt import FasterWhisperSTT
+from jarvis.speech.tts import WindowsSapiTTS
 from jarvis.skills.app_skill import AppSkill
 from jarvis.skills.file_skill import FileSkill
 from jarvis.skills.registry import SkillRegistry
@@ -50,6 +54,39 @@ def build_registry(
     return SkillRegistry(skills, safety_guard=SafetyGuard(settings.safety))
 
 
+def build_voice_input(settings: Settings) -> VoiceInputService | None:
+    """Build lazy push-to-talk components only when voice input is enabled."""
+
+    if not settings.speech.enabled:
+        return None
+    recorder = AudioRecorder(
+        sample_rate=settings.speech.sample_rate,
+        channels=settings.speech.channels,
+        min_seconds=settings.speech.min_recording_seconds,
+        max_seconds=settings.speech.max_recording_seconds,
+        device=settings.speech.microphone_device,
+    )
+    transcriber = FasterWhisperSTT(
+        model_name=settings.speech.whisper_model,
+        device=settings.speech.device,
+        compute_type=settings.speech.compute_type,
+        language=settings.speech.language,
+        sample_rate=settings.speech.sample_rate,
+        model_directory=resolve_project_path(settings.speech.model_directory),
+        min_language_probability=settings.speech.min_language_probability,
+        min_average_log_probability=settings.speech.min_average_log_probability,
+    )
+    return VoiceInputService(recorder, transcriber)
+
+
+def build_text_to_speech(settings: Settings) -> WindowsSapiTTS | None:
+    """Build optional Windows SAPI output."""
+
+    if not settings.tts.enabled:
+        return None
+    return WindowsSapiTTS(rate=settings.tts.rate, volume=settings.tts.volume)
+
+
 def build_cli() -> JarvisCLI:
     """Build the local-first text application with optional LLM fallback."""
 
@@ -82,7 +119,12 @@ def build_cli() -> JarvisCLI:
         allow_llm_fallback=settings.router.allow_llm_fallback,
         llm_unavailable_reason=unavailable_reason,
     )
-    return JarvisCLI(router, registry)
+    return JarvisCLI(
+        router,
+        registry,
+        voice_input=build_voice_input(settings),
+        text_to_speech=build_text_to_speech(settings),
+    )
 
 
 def main() -> None:

@@ -44,3 +44,24 @@ llm:
   history_turns: 2
   request_timeout_seconds: 60
   skill_confidence_threshold: 0.7
+
+speech:
+  enabled: false
+  whisper_model: small
+  device: auto
+  compute_type: int8
+  language: zh
+  sample_rate: 16000
+  channels: 1
+  microphone_device: null
+  min_recording_seconds: 0.3
+  max_recording_seconds: 60
+  min_language_probability: 0.3
+  min_average_log_probability: -1.2
+  model_directory: data/models/whisper
+
+tts:
+  enabled: false
+  provider: windows_sapi
+  rate: 0
+  volume: 100

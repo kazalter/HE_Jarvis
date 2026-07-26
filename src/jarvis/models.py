@@ -117,6 +117,16 @@ class ConversationMessage(BaseModel):
     created_at: datetime
 
 
+class SpeechTranscription(BaseModel):
+    """Validated speech-to-text output safe to send to the intent router."""
+
+    text: str = Field(min_length=1, max_length=2000)
+    language: str = ""
+    language_probability: float = Field(default=0.0, ge=0.0, le=1.0)
+    duration_seconds: float = Field(ge=0.0)
+    average_log_probability: float | None = None
+
+
 class SkillResult(BaseModel):
     """Standard result returned by every skill."""
 

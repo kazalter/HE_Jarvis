@@ -102,6 +102,39 @@ class LLMSettings(BaseModel):
         return value.rstrip("/")
 
 
+class SpeechSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    whisper_model: str = Field(default="small", min_length=1)
+    device: Literal["auto", "cpu", "cuda"] = "auto"
+    compute_type: str = "int8"
+    language: str = "zh"
+    sample_rate: int = Field(default=16_000, ge=8_000, le=48_000)
+    channels: int = Field(default=1, ge=1, le=2)
+    microphone_device: int | str | None = None
+    min_recording_seconds: float = Field(default=0.3, ge=0.1, le=5.0)
+    max_recording_seconds: float = Field(default=60.0, ge=1.0, le=300.0)
+    min_language_probability: float = Field(default=0.3, ge=0.0, le=1.0)
+    min_average_log_probability: float = Field(default=-1.2, ge=-5.0, le=0.0)
+    model_directory: Path = Path("data/models/whisper")
+
+    @model_validator(mode="after")
+    def validate_recording_duration(self) -> "SpeechSettings":
+        if self.min_recording_seconds >= self.max_recording_seconds:
+            raise ValueError("min_recording_seconds 必须小于 max_recording_seconds")
+        return self
+
+
+class TTSSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    provider: Literal["windows_sapi"] = "windows_sapi"
+    rate: int = Field(default=0, ge=-10, le=10)
+    volume: int = Field(default=100, ge=0, le=100)
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -112,6 +145,8 @@ class Settings(BaseModel):
     paths: PathsSettings = Field(default_factory=PathsSettings)
     web: WebSettings = Field(default_factory=WebSettings)
     llm: LLMSettings = Field(default_factory=LLMSettings)
+    speech: SpeechSettings = Field(default_factory=SpeechSettings)
+    tts: TTSSettings = Field(default_factory=TTSSettings)
 
 
 def _read_yaml(config_path: Path) -> dict[str, Any]:
@@ -135,6 +170,8 @@ def _apply_environment_overrides(data: dict[str, Any]) -> dict[str, Any]:
     router = data.setdefault("router", {})
     logging_config = data.setdefault("logging", {})
     llm = data.setdefault("llm", {})
+    speech = data.setdefault("speech", {})
+    tts = data.setdefault("tts", {})
 
     overrides: tuple[tuple[str, dict[str, Any], str], ...] = (
         ("JARVIS_DEBUG", app, "debug"),
@@ -145,6 +182,9 @@ def _apply_environment_overrides(data: dict[str, Any]) -> dict[str, Any]:
         ("JARVIS_LLM_PROVIDER", llm, "provider"),
         ("JARVIS_LLM_MODEL", llm, "model"),
         ("JARVIS_LLM_BASE_URL", llm, "base_url"),
+        ("JARVIS_SPEECH_ENABLED", speech, "enabled"),
+        ("JARVIS_WHISPER_MODEL", speech, "whisper_model"),
+        ("JARVIS_TTS_ENABLED", tts, "enabled"),
     )
     for environment_name, section, key in overrides:
         value = os.getenv(environment_name)
